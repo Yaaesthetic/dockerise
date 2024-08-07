@@ -64,6 +64,7 @@ docker-compose:
   script:
     - cd demo2
     - docker-compose up -d
+    
   rules:
     - if: $CI_COMMIT_BRANCH
       exists:
