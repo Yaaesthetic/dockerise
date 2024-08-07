@@ -1,0 +1,70 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  # Docker image name for demo1
+  DOCKER_IMAGE_NAME_DEMO1: $CI_REGISTRY_IMAGE/demo1:$CI_COMMIT_REF_SLUG
+  # Docker image name for demo2
+  DOCKER_IMAGE_NAME_DEMO2: $CI_REGISTRY_IMAGE/demo2:$CI_COMMIT_REF_SLUG
+
+docker-build-demo1:
+  image: docker:cli
+  stage: build
+  services:
+    - docker:dind
+  variables:
+    DOCKER_IMAGE_NAME: $DOCKER_IMAGE_NAME_DEMO1
+  before_script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
+  script:
+    - cd demo1
+    - docker build --pull -t "$DOCKER_IMAGE_NAME" .
+    - docker push "$DOCKER_IMAGE_NAME"
+    - |
+      if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" ]]; then
+        docker tag "$DOCKER_IMAGE_NAME" "$CI_REGISTRY_IMAGE/demo1:latest"
+        docker push "$CI_REGISTRY_IMAGE/demo1:latest"
+      fi
+  rules:
+    - if: $CI_COMMIT_BRANCH
+      exists:
+        - demo1/Dockerfile
+
+docker-build-demo2:
+  image: docker:cli
+  stage: build
+  services:
+    - docker:dind
+  variables:
+    DOCKER_IMAGE_NAME: $DOCKER_IMAGE_NAME_DEMO2
+  before_script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
+  script:
+    - cd demo2
+    - docker build --pull -t "$DOCKER_IMAGE_NAME" .
+    - docker push "$DOCKER_IMAGE_NAME"
+    - |
+      if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" ]]; then
+        docker tag "$DOCKER_IMAGE_NAME" "$CI_REGISTRY_IMAGE/demo2:latest"
+        docker push "$CI_REGISTRY_IMAGE/demo2:latest"
+      fi
+  rules:
+    - if: $CI_COMMIT_BRANCH
+      exists:
+        - demo2/Dockerfile
+
+docker-compose:
+  image: docker:cli
+  stage: deploy
+  services:
+    - docker:dind
+  before_script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
+  script:
+    - cd demo2
+    - docker-compose up -d
+  rules:
+    - if: $CI_COMMIT_BRANCH
+      exists:
+        - demo2/docker-compose.yml
