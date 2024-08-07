@@ -1,0 +1,7 @@
+# Define stages
+stages:
+  - build
+
+# Variables
+variables:
+  DOCKER_IMAGE: my-docker-image
