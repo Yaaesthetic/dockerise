@@ -1,93 +1,184 @@
-# Dockerise
+# Microservice Communication Demo
 
+A Spring Boot project demonstrating inter-service communication using OpenFeign. This project consists of two microservices that communicate with each other, with automated CI/CD deployment using GitLab.
 
+## Project Overview
 
-## Getting started
+This project showcases two approaches to microservice communication:
+1. **RestTemplate** (initial implementation)
+2. **OpenFeign** (current implementation)
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+### Architecture
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- **Microservice1 (demo1)**: A simple REST service that provides a greeting endpoint
+- **Microservice2 (demo2)**: Consumes Microservice1's API using OpenFeign client
 
-## Add your files
+## Microservices
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+### Microservice1 (Port 8081)
+
+A basic Spring Boot application exposing a REST endpoint.
+
+**Endpoint:**
+- `GET /hello` - Returns a greeting message
+
+**Response:**
+```
+Hello, second microservice!
+```
+
+### Microservice2 (Port 8080)
+
+A Spring Boot application that communicates with Microservice1 using OpenFeign.
+
+**Endpoint:**
+- `GET /greet` - Calls Microservice1 and combines the response
+
+**Response:**
+```
+What's up the first microservice? Hello, second microservice!
+```
+
+## Technologies Used
+
+- **Spring Boot** - Application framework
+- **OpenFeign** - Declarative REST client
+- **Docker** - Containerization
+- **Docker Compose** - Multi-container orchestration
+- **GitLab CI/CD** - Automated build and deployment
+
+## Project Structure
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/kacimiyassine16/dockerise.git
-git branch -M main
-git push -uf origin main
+.
+├── demo1/
+│   ├── src/
+│   ├── Dockerfile
+│   └── pom.xml
+├── demo2/
+│   ├── src/
+│   ├── Dockerfile
+│   ├── docker-compose.yml
+│   └── pom.xml
+└── .gitlab-ci.yml
 ```
 
-## Integrate with your tools
+## Configuration
 
-- [ ] [Set up project integrations](https://gitlab.com/kacimiyassine16/dockerise/-/settings/integrations)
+### Feign Client Configuration
 
-## Collaborate with your team
+Microservice2 is configured to communicate with Microservice1:
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+```java
+@FeignClient(name = "demo1", url = "http://192.168.1.10:8081")
+```
 
-## Test and Deploy
+**Note:** Update the URL to match your deployment environment.
 
-Use the built-in continuous integration in GitLab.
+## CI/CD Pipeline
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+The project uses GitLab CI/CD with three stages:
 
-***
+### 1. Build Stage
+- Builds Docker images for both microservices
+- Pushes images to GitLab Container Registry
+- Tags images with branch name and `latest` for main branch
 
-# Editing this README
+### 2. Deploy Stage
+- Deploys services using Docker Compose
+- Runs on the GitLab Runner with Docker-in-Docker (dind)
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+### Pipeline Jobs
 
-## Suggestions for a good README
+- **docker-build-demo1**: Builds and pushes Microservice1 image
+- **docker-build-demo2**: Builds and pushes Microservice2 image
+- **docker-compose**: Deploys both services together
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+## Getting Started
 
-## Name
-Choose a self-explaining name for your project.
+### Prerequisites
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+- Java 11 or higher
+- Maven
+- Docker
+- Docker Compose
+- GitLab Runner (for CI/CD)
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+### Local Development
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+1. **Clone the repository:**
+   ```bash
+   git clone <repository-url>
+   cd <project-directory>
+   ```
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+2. **Build Microservice1:**
+   ```bash
+   cd demo1
+   mvn clean package
+   java -jar target/demo1.jar
+   ```
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+3. **Build Microservice2:**
+   ```bash
+   cd demo2
+   mvn clean package
+   java -jar target/demo2.jar
+   ```
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+4. **Test the services:**
+   ```bash
+   # Test Microservice1
+   curl http://localhost:8081/hello
+   
+   # Test Microservice2
+   curl http://localhost:8080/greet
+   ```
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+### Docker Deployment
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+1. **Build Docker images:**
+   ```bash
+   cd demo1
+   docker build -t demo1:latest .
+   
+   cd ../demo2
+   docker build -t demo2:latest .
+   ```
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+2. **Run with Docker Compose:**
+   ```bash
+   cd demo2
+   docker-compose up -d
+   ```
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+## GitLab CI/CD Setup
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+### Required Variables
 
-## License
-For open source projects, say how it is licensed.
+Configure these variables in your GitLab project settings:
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+- `CI_REGISTRY` - GitLab Container Registry URL (auto-configured)
+- `CI_REGISTRY_USER` - Registry username (auto-configured)
+- `CI_REGISTRY_PASSWORD` - Registry password (auto-configured)
+- `CI_REGISTRY_IMAGE` - Full image path (auto-configured)
+
+### Runner Requirements
+
+- Docker executor
+- Docker-in-Docker (dind) service enabled
+
+## API Documentation
+
+### Microservice1 Endpoints
+
+| Method | Endpoint | Description | Response |
+|--------|----------|-------------|----------|
+| GET | `/hello` | Returns greeting message | `Hello, second microservice!` |
+
+### Microservice2 Endpoints
+
+| Method | Endpoint | Description | Response |
+|--------|----------|-------------|----------|
+| GET | `/greet` | Fetches greeting from Microservice1 | Combined greeting message |
+
